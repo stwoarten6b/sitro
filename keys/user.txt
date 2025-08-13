@@ -1,0 +1,7 @@
+
+==========================================================================
+pubkey: ER96WVJb1gcRq2GJQJpNDaNtTAsw9BqsfkfaMhJxNfe1
+==========================================================================
+Save this seed phrase and your BIP39 passphrase to recover your new keypair:
+grab flat another credit awkward limit sense proof else artist swear staff
+==========================================================================
