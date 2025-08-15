@@ -82,10 +82,10 @@ pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result
         return Err(InsufficientToken.into());
     }
 
-    // Check if the stake period is less than the minimum required
-    if stake_period < minimum_stake_period {
-        return Err(InsufficientStakePeriod.into());
-    }
+    // // Check if the stake period is less than the minimum required
+    // if stake_period < minimum_stake_period {
+    //     return Err(InsufficientStakePeriod.into());
+    // }
 
     let destination = &ctx.accounts.user_ata;
     let source = &ctx.accounts.global_vault;

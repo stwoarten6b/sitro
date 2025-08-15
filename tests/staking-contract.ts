@@ -8,7 +8,7 @@ import { createAssociatedTokenAccountInstruction, createMint, getAssociatedToken
 import { BN } from "bn.js";
 import { bs58 } from "@coral-xyz/anchor/dist/cjs/utils/bytes";
 
-// const connection = new Connection("https://api.devnet.solana.com")
+// const connection = new Connection("https://devnet.helius-rpc.com/?api-key=")
 const connection = new Connection("http://localhost:8899", "confirmed")
 const GLOBAL_SEED = "GLOBAL_SEED"
 const STAKE_SEED = "STAKE_SEED"
@@ -24,10 +24,10 @@ describe("staking-contract", () => {
   // custom setting 
   const user = Keypair.fromSecretKey(bs58.decode(keys.key))   // admin
   const user2 = Keypair.fromSecretKey(new Uint8Array(key2))   // user
-  let mint: PublicKey
+  let mint: PublicKey = new PublicKey("dF7VohU28MoCiLPsMsxvmkf4gKxWxuFrqr2qhGSa7Nh")
   const tokenDecimal = 9
   const amount = new BN(1000000000).mul(new BN(10 ** tokenDecimal))
-  const minimum_stake_amount = new BN(100)
+  const minimum_stake_amount = new BN(10 ** 9)
   const minimum_stake_period = 3
   const reward_start_month = 6
   const reward_start_percent = 4
@@ -71,13 +71,13 @@ describe("staking-contract", () => {
   })
 
   it("Is initialized!", async () => {
+    console.log("admin address", user.publicKey.toBase58())
     console.log("Admin initializes the smart contract")
     try {
       const [globalState] = PublicKey.findProgramAddressSync(
         [Buffer.from(GLOBAL_SEED)],
         program.programId
       )
-      console.log("🚀 ~ it ~ globalState:", globalState.toBase58())
 
       const tx = await program.methods
         .initialize(
@@ -106,28 +106,67 @@ describe("staking-contract", () => {
   })
 
   it("Is Stake token!", async () => {
-    console.log("Trying to stake 50% of all lp token")
-    try {
-      const transaction = await program.methods
-        .stake(new BN(10000))
-        .accounts({
-          owner: user2.publicKey,
-          directReferrerStakingState: null,
-          secondReferrerStakingState: null,
-          thirdReferrerStakingState: null
-        })
-        .signers([user2])
-        .transaction()
+    const transaction = await program.methods
+      .stake(new BN(10000))
+      .accounts({
+        owner: user2.publicKey,
+        directReferrerStakingState: null,
+        secondReferrerStakingState: null,
+        thirdReferrerStakingState: null
+      })
+      .signers([user2])
+      .transaction()
 
-      transaction.feePayer = user2.publicKey
-      transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-      console.log(await connection.simulateTransaction(transaction))
-      const sig = await sendAndConfirmTransaction(connection, transaction, [user2])
-      console.log("🚀 ~ sig:", sig)
+    transaction.feePayer = user2.publicKey
+    transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
+    console.log(await connection.simulateTransaction(transaction))
+    const sig = await sendAndConfirmTransaction(connection, transaction, [user2])
+  })
 
-    } catch (error) {
-      console.log("error in stake transaction :", error)
-    }
+  it("admin stake token again", async () => {
+    const sig = await program.methods
+      .stake(new BN(1000))
+      .accounts({
+        owner: user.publicKey,
+        directReferrerStakingState: null,
+        secondReferrerStakingState: null,
+        thirdReferrerStakingState: null
+      })
+      .signers([user])
+      .rpc()
+    console.log("admin stake token :", sig)
+  })
+
+  it("refer", async () => {
+    const sig = await program.methods
+      .refer()
+      .accounts({
+        admin: user.publicKey,
+        referredUser: user2.publicKey,
+        referrer: user.publicKey
+      })
+      .signers([user])
+      .rpc()
+    console.log("referral ~ sig:", sig)
+  })
+
+  it("user2 stake token again", async () => {
+    const directReferrerStakingState = PublicKey.findProgramAddressSync(
+      [Buffer.from(STAKE_SEED), user.publicKey.toBuffer()],
+      program.programId
+    )[0]
+
+    const sig = await program.methods
+      .stake(new BN(1000))
+      .accounts({
+        owner: user2.publicKey,
+        directReferrerStakingState,
+        secondReferrerStakingState: null,
+        thirdReferrerStakingState: null
+      })
+      .signers([user2])
+      .rpc()
+    console.log("user stake token again :", sig)
   })
 
   it("Is Withdraw token from vault by user!", async () => {
@@ -185,7 +224,6 @@ describe("staking-contract", () => {
       })
       .signers([user])
       .rpc()
-    console.log("🚀 ~ sig:", sig)
   })
 
   it("admin withdraw ", async () => {
@@ -196,6 +234,5 @@ describe("staking-contract", () => {
       })
       .signers([user])
       .rpc()
-    console.log("🚀 ~ sig:", sig)
   })
 });
