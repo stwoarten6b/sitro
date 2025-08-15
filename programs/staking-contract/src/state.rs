@@ -14,13 +14,13 @@ pub struct GlobalState {
     pub minimum_stake_amount: u64, // minimum amount to stake
     pub minimum_stake_period: u32, // minimum period for staking in days
     pub total_deposit_amount: u64, // total amount of deposited tokens
-    pub lock_status: bool, // lock status of the contract
+    pub stake_status: bool, // stake status of the contract
     pub withdraw_status: bool, // withdraw status of the contract
 }
 
 #[account]
 #[derive(Default)]
-pub struct LockState {
+pub struct StakeState {
     // Authority of this staking position
     pub owner: Pubkey,
     // Optional timestamp for first stake (kept for compatibility)
@@ -34,7 +34,7 @@ pub struct LockState {
     pub third_referal: Option<Pubkey>, // Third referral address
 }
 
-impl LockState {
+impl StakeState {
     pub fn space() -> usize {
         let disc: usize = 8; // Account discriminator
 

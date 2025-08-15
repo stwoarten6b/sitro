@@ -18,7 +18,7 @@ pub struct UserWithdraw<'info> {
       seeds = [LOCK_SEED, owner.key().as_ref()],
       bump,
     )]
-    pub lock_state: Box<Account<'info, LockState>>,
+    pub stake_state: Box<Account<'info, StakeState>>,
 
     #[account(
         mut,
@@ -44,16 +44,16 @@ pub struct UserWithdraw<'info> {
 }
 
 
-pub fn handle(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result<()> {
+pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result<()> {
     let vault_token_balance = ctx.accounts.global_vault.amount;
     let global_state = &mut ctx.accounts.global_state;
-    let lock_state = &mut ctx.accounts.lock_state;
+    let stake_state = &mut ctx.accounts.stake_state;
     let current_time_i64 = Clock::get()?.unix_timestamp;
     let current_month = current_time_i64 / 30 / 24 / 60 / 60;
-    let stake_period = lock_state.start_date - current_month as u64; //difference in months
+    let stake_period = stake_state.start_date - current_month as u64; //difference in months
     let minimum_stake_period = global_state.minimum_stake_period;
 
-    let user_stake_amount_result = calculate_reward(lock_state, global_state, current_month as u64);
+    let user_stake_amount_result = calculate_reward(stake_state, global_state, current_month as u64);
 
     // Check withdraw status
     if !global_state.withdraw_status {
@@ -94,14 +94,14 @@ pub fn handle(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result<()> {
     let owner_binding = ctx.accounts.owner.key();
     let seeds: &[&[&[u8]]] = &[&[
         owner_binding.as_ref(),
-        &[ctx.bumps.lock_state],
+        &[ctx.bumps.stake_state],
     ]];
     let cpi_context = CpiContext::new_with_signer(
         ctx.accounts.token_program.to_account_info(),
         SplTransfer {
             from: source.to_account_info().clone(),
             to: destination.to_account_info().clone(),
-            authority: lock_state.to_account_info().clone(),
+            authority: stake_state.to_account_info().clone(),
         },
         seeds,
     );
@@ -121,23 +121,23 @@ pub fn handle(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result<()> {
         .checked_sub(1)
         .ok_or(MathOverflow)?;
 
-    // Update lock state
-     if let Some(last_stake) = lock_state.stakes.last_mut() {
+    // Update stake state
+     if let Some(last_stake) = stake_state.stakes.last_mut() {
         last_stake.amount = rest_stake_amount;
         last_stake.stake_month = current_month as u64;
         last_stake.active = true;
         last_stake.stake_num = 0;
     }
 
-    lock_state.total_staked_amount = lock_state
+    stake_state.total_staked_amount = stake_state
         .total_staked_amount
         .checked_sub(withdraw_amount)
         .ok_or(MathOverflow)?;
-    lock_state.start_date = current_month as u64; // Reset start date to current month
-    lock_state.withdrawn_amount = lock_state
+    stake_state.start_date = current_month as u64; // Reset start date to current month
+    stake_state.withdrawn_amount = stake_state
         .withdrawn_amount
         .checked_add(withdraw_amount)
         .ok_or(MathOverflow)?;
-    lock_state.owner = ctx.accounts.owner.key();
+    stake_state.owner = ctx.accounts.owner.key();
     Ok(())
 }

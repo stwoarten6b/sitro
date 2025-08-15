@@ -18,7 +18,7 @@ pub struct ChangeRewardStartPercent<'info> {
 }
 
 
-pub fn handle(ctx: Context<ChangeRewardStartPercent>, new_percent: u32) ->Result<()> {
+pub fn change_reward_start_percent(ctx: Context<ChangeRewardStartPercent>, new_percent: u32) ->Result<()> {
   if ctx.accounts.admin.to_account_info().key() != ctx.accounts.global_state.admin {
     return Err(InvalidAdmin.into());
   }
@@ -30,4 +30,3 @@ pub fn handle(ctx: Context<ChangeRewardStartPercent>, new_percent: u32) ->Result
 
   Ok(())
 }
-

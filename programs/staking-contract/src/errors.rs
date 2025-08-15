@@ -5,14 +5,14 @@ pub enum CustomErrors {
     #[msg("Math operation overflow")]
     MathOverflow,
 
-    #[msg("Lp token lock amount is smaller than minimum")]
-    SmallLpLockAmount,
+    #[msg("Lp token stake amount is smaller than minimum")]
+    SmallLpStakeAmount,
 
-    #[msg("Lp token lock period is shorter than minimum")]
-    ShorterLockDuration,
+    #[msg("Lp token stake period is shorter than minimum")]
+    ShorterStakeDuration,
 
-    #[msg("Lock period is not ended yet")]
-    LockPeriodNotEnded,
+    #[msg("Stake period is not ended yet")]
+    StakePeriodNotEnded,
 
     #[msg("Insufficient token balance in vault")]
     InsufficientToken,
@@ -29,13 +29,13 @@ pub enum CustomErrors {
     #[msg("Liquidity token is already withdrawn")]
     LpAlreadyWithdrawn,
 
-    #[msg("Lock amount is more than")]
-    LockMoreThanSupply,
+    #[msg("Stake amount is more than")]
+    StakeMoreThanSupply,
 
-    #[msg("Lock position does not match the derived address")]
-    InvalidLock,
+    #[msg("Stake position does not match the derived address")]
+    InvalidStake,
 
-    #[msg("Lock extend period too short (at least 1/2 day)")]
+    #[msg("Stake extend period too short (at least 1/2 day)")]
     ShortExtendTime,
 
     #[msg("Incorrect Admin")]
@@ -68,8 +68,8 @@ pub enum CustomErrors {
     #[msg("deposit amount is invalid, it must be greater than zero")]
     ZeroDepositAmount,
     
-    #[msg("Lock status is invalid, it must be true to allow staking")]
-    InvalidLockStatus,
+    #[msg("Stake status is invalid, it must be true to allow staking")]
+    InvalidStakeStatus,
     
     #[msg("Withdraw status is invalid, it must be true to allow withdrawal")]
     InvalidWithdrawStatus,

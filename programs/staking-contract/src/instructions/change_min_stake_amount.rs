@@ -19,7 +19,7 @@ pub struct ChangeMinStakeAmount<'info> {
 }
 
 
-pub fn handle(ctx: Context<ChangeMinStakeAmount>, new_amount: u64) ->Result<()> {
+pub fn change_min_stake_amount(ctx: Context<ChangeMinStakeAmount>, new_amount: u64) ->Result<()> {
   if ctx.accounts.admin.to_account_info().key() != ctx.accounts.global_state.admin {
     return Err(InvalidAdmin.into());
   }
@@ -32,4 +32,3 @@ pub fn handle(ctx: Context<ChangeMinStakeAmount>, new_amount: u64) ->Result<()> 
 
   Ok(())
 }
-

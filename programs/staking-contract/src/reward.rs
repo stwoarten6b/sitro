@@ -8,7 +8,7 @@ use crate::{errors::CustomErrors::*, state::*};
 // - Only stakes with age >= 6 months are eligible.
 // - Reward = sum over eligible months: monthly_amount * months_elapsed * monthly_bps / 10_000
 pub fn calculate_reward(
-    lock_state: &LockState,
+    stake_state: &StakeState,
     global_state: &GlobalState,
     current_month: u64, // format: YYYYMM
 ) -> Result<u64> {
@@ -19,7 +19,7 @@ pub fn calculate_reward(
     let reward_start_percent = global_state.reward_start_percent;
     let reward_end_percent = global_state.reward_end_percent;
 
-    for stake in lock_state.stakes.iter() {
+    for stake in stake_state.stakes.iter() {
         total_amount = total_amount.checked_add(stake.amount).ok_or(MathOverflow)?;
 
         let stake_year = (stake.stake_month / 100) as i64;
@@ -60,4 +60,3 @@ pub fn calculate_reward(
 
     Ok(total_amount)
 }
-

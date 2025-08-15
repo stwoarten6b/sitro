@@ -15,7 +15,7 @@ const GLOBAL_SEED = "GLOBAL_SEED"
 const LOCK_SEED = "LOCK_SEED"
 const DAY = 86400
 const id = new BN(0)
-// const lockSeeds = ["a", "b", "c"]
+// const stakeSeeds = ["a", "b", "c"]
 
 export function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -36,7 +36,7 @@ describe("staking-contract", () => {
   const amount = new BN(1000000000).mul(new BN(10 ** tokenDecimal))
   const poolId = new PublicKey("5cvj5rEEocG5Wvh3oJuY6MoYj7gVZd8aoXSLZjDY6W4W") // actually it's token mint
 
-  const lockDay = 2
+  const stakeDay = 2
   console.log("Admin's wallet address is : ", user.publicKey.toBase58())
 
   const program = anchor.workspace.StakingContract as Program<StakingContract>;
@@ -151,59 +151,22 @@ describe("staking-contract", () => {
     }
   })
 
-  // it("Is change admin!", async () => {
-  //   console.log("Admin initializes the smart contract")
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-  //     const tx = await program.methods.changeAdmin(new_admin.publicKey)
-  //       .accounts({
-  //         admin: user.publicKey
-  //       })
-  //       .signers([user])
-  //       .transaction()
-  //     tx.feePayer = user.publicKey
-  //     tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(tx))
-  //     await sendAndConfirmTransaction(connection, tx, [user])
-  //     console.log("Below is global state value")
-  //     const globalStateValue = await program.account.globalState.fetch(globalState)
-  //     console.log("globalStateValue: \n", globalStateValue)
-  //   } catch (error) {
-  //     console.log("error in initialization :", error)
-  //   }
-  // })
-
-  
-
-
-  it("Is Lock token!", async () => {
-    console.log("Trying to lock 50% of all lp token")
+  it("Is Stake token!", async () => {
+    console.log("Trying to stake 50% of all lp token")
     try {
       const [globalState] = PublicKey.findProgramAddressSync(
         [Buffer.from(GLOBAL_SEED)],
         program.programId
       )
       console.log("🚀 ~ globalState:", globalState)
-      const lockStates = await program.account.lockState.all()
-      console.log("🚀 ~ lockStates:", lockStates)
-      const [lockState] = PublicKey.findProgramAddressSync(
+      const stakeStates = await program.account.stakeState.all()
+      console.log("🚀 ~ stakeStates:", stakeStates)
+      const [stakeState] = PublicKey.findProgramAddressSync(
         [Buffer.from(LOCK_SEED), user2.publicKey.toBuffer()],
         program.programId
       )
-      console.log("🚀 ~ it ~ lockState:", lockState.toBase58())
+      console.log("🚀 ~ it ~ stakeState:", stakeState.toBase58())
 
-
-      // const locks = await program.account.lockState.all()
-      // const lockStates = []
-      // for(let i = 0; i < locks.length; i++){
-      //   let lock = await program.account.lockState.fetch(locks[i])
-      //   lockStates.push(lock)
-      //   console.log(lock)
-      // }
-      // console.log(locks)
 
       const userAta = await getAssociatedTokenAddress(
         mint, user2.publicKey
@@ -211,21 +174,21 @@ describe("staking-contract", () => {
 
       const transaction = new Transaction()
 
-      const vaultAta = await getAssociatedTokenAddress(mint, lockState, true)
+      const vaultAta = await getAssociatedTokenAddress(mint, stakeState, true)
 
       console.log("VaultAta:", vaultAta.toBase58())
       if (await connection.getAccountInfo(vaultAta) == null) {
-        console.log("User lock lp token for a first time")
+        console.log("User stake lp token for a first time")
         transaction.add(createAssociatedTokenAccountInstruction(
           user2.publicKey,
           vaultAta,
-          lockState,
+          stakeState,
           mint
         ))
       }
 
       const instruction = await program.methods
-        .lock(new BN(10000))
+        .stake(new BN(10000))
         .accounts({
           owner: user2.publicKey,
           userAta,
@@ -251,12 +214,12 @@ describe("staking-contract", () => {
         const globalStateValue = await program.account.globalState.fetch(globalState)
         console.log("Now globalStateValue :\n", globalStateValue)
 
-        const lockStateValue = await program.account.lockState.fetch(lockState)
-        console.log("Newly create lock state value of user is :\n", lockState)
+        const stakeStateValue = await program.account.stakeState.fetch(stakeState)
+        console.log("Newly create stake state value of user is :\n", stakeState)
       }, 1000);
 
     } catch (error) {
-      console.log("error in lock transaction :", error)
+      console.log("error in stake transaction :", error)
     }
   })
 
@@ -264,20 +227,20 @@ describe("staking-contract", () => {
 
   it("Is Withdraw token from vault by user!", async () => {
     await sleep(10000)
-    console.log("Trying to withdraw lp token from vault (after lock period)")
-    console.log("Here, this transaction fails, because lock period set to 2 days, but it is not expired")
+    console.log("Trying to withdraw lp token from vault (after stake period)")
+    console.log("Here, this transaction fails, because stake period set to 2 days, but it is not expired")
     try {
       const [globalState] = PublicKey.findProgramAddressSync(
         [Buffer.from(GLOBAL_SEED)],
         program.programId
       )
 
-      const [lockState] = PublicKey.findProgramAddressSync(
+      const [stakeState] = PublicKey.findProgramAddressSync(
         [Buffer.from(LOCK_SEED), user2.publicKey.toBuffer()],
         program.programId
       )
 
-      console.log("lockState:", lockState.toBase58())
+      console.log("stakeState:", stakeState.toBase58())
 
       const userAta = await getAssociatedTokenAddress(
         mint, user2.publicKey
@@ -309,314 +272,4 @@ describe("staking-contract", () => {
     }
   })
 
-  // it("increase lock amount ( admin function )", async () => {
-  //   console.log("Trying to increase lock amount, lock 25% more of his token")
-  //   try {
-  //     const id = new BN(0)
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-  //     const [lockState] = PublicKey.findProgramAddressSync(
-  //       [user.publicKey.toBuffer(), mint.toBuffer(), id.toArrayLike(Buffer, "le", 8)],
-  //       program.programId
-  //     )
-
-  //     const userAta = await getAssociatedTokenAddress(
-  //       mint, user.publicKey
-  //     )
-
-  //     const vaultAta = await getAssociatedTokenAddress(mint, lockState, true)
-
-  //     console.log("VaultAta:", vaultAta.toBase58())
-
-  //     if (await connection.getAccountInfo(vaultAta) == null) {
-  //       throw new Error("Unable to detect lp token vault")
-  //     }
-
-  //     const transaction = await program.methods
-  //       .increaseLockAmount(id, amount.div(new BN(10)))
-  //       .accounts({
-  //         globalState,
-  //         vaultAta,
-  //         lockState,
-  //         userAta,
-  //         lpMint: mint,
-  //         owner: user.publicKey,
-  //         pool: poolId,
-  //         tokenProgram: TOKEN_PROGRAM_ID,
-  //         systemProgram: SystemProgram.programId
-  //       })
-  //       .transaction()
-
-  //     transaction.feePayer = user.publicKey
-  //     transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(transaction))
-  //     await sendAndConfirmTransaction(connection, transaction, [user])
-  //     setTimeout(async () => {
-  //       console.log("trying to get the balance of user wallet")
-  //       const balInfo = await connection.getTokenAccountBalance(userAta)
-  //       console.log("user token balance : ", balInfo.value.uiAmount)
-  //       const vaultBalInfo = await connection.getTokenAccountBalance(vaultAta)
-  //       console.log("vault token balance : ", vaultBalInfo.value.uiAmount)
-  //       const globalStateValue = await program.account.globalState.fetch(globalState)
-  //       console.log("globalStateValue:", globalStateValue)
-  //     }, 1000);
-
-  //   } catch (error) {
-  //     console.log("error in lock transaction :", error)
-  //   }
-  // })
-
-  // it("extend lock period", async () => {
-  //   console.log("Extend lock time preiod to 12.5 hours more")
-  //   try {
-  //     const id = new BN(0)
-  //     const [lockState] = PublicKey.findProgramAddressSync(
-  //       [user.publicKey.toBuffer(), mint.toBuffer(), Buffer.from(lockSeeds[0])],
-  //       program.programId
-  //     )
-
-  //     let lock = await program.account.lockState.fetch(lockState)
-  //     console.log("lock end date:", lock.endDate.toString())
-  //     const transaction = await program.methods
-  //       .increaseLockTime(id, new BN(44000))
-  //       .accounts({
-  //         lockState,
-  //         lpMint: mint,
-  //         owner: user.publicKey,
-  //         systemProgram: SystemProgram.programId
-  //       })
-  //       .transaction()
-
-  //     transaction.feePayer = user.publicKey
-  //     transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(transaction))
-  //     await sendAndConfirmTransaction(connection, transaction, [user])
-  //     lock = await program.account.lockState.fetch(lockState)
-  //     console.log("lock end date:", lock.endDate.toString())
-  //   } catch (error) {
-  //     console.log("Error in extending lock duration", error)
-  //   }
-  // })
-
-  // it("extend lock period with failing simulation (shorter extend period)", async () => {
-  //   console.log("Here, set the extend lock time to 10 hours to check whether it fails")
-  //   try {
-  //     const id = new BN(0)
-  //     const [lockState] = PublicKey.findProgramAddressSync(
-  //       [user.publicKey.toBuffer(), mint.toBuffer(), id.toArrayLike(Buffer, "le", 8)],
-  //       program.programId
-  //     )
-  //     let lock = await program.account.lockState.fetch(lockState)
-  //     console.log("lock end date:", lock.endDate.toString())
-  //     const transaction = await program.methods
-  //       .increaseLockTime(id, new BN(80000))
-  //       .accounts({
-  //         lockState,
-  //         lpMint: mint,
-  //         owner: user.publicKey,
-  //         systemProgram: SystemProgram.programId
-  //       })
-  //       .transaction()
-
-  //     transaction.feePayer = user.publicKey
-  //     transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(transaction))
-  //     await sendAndConfirmTransaction(connection, transaction, [user])
-  //     lock = await program.account.lockState.fetch(lockState)
-  //     console.log("lock end date:", lock.endDate.toString())
-  //   } catch (error) {
-  //     console.log("Error in extending lock duration", error)
-  //     console.log("Increase lock period failed")
-  //   }
-  // })
-
-  // it("change admin to user2", async () => {
-  //   console.log("Trying to change the admin to another user")
-  //   console.log("Currently, the admin is ", user.publicKey.toBase58())
-  //   console.log("Will try to change admin to ", user2.publicKey.toBase58())
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-
-  //     const tx = await program.methods.changeAdmin(user2.publicKey)
-  //       .accounts({
-  //         admin: user.publicKey,
-  //         globalState,
-  //         systemProgram: SystemProgram.programId
-  //       })
-  //       .signers([user])
-  //       .transaction()
-  //     tx.feePayer = user.publicKey
-  //     tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(tx))
-  //     await sendAndConfirmTransaction(connection, tx, [user])
-
-  //     const globalStateValue = await program.account.globalState.fetch(globalState)
-  //     console.log("Transaction of admin change success\n")
-  //     console.log("step1: now admin is : ", globalStateValue.admin.toBase58())
-  //   } catch (error) {
-  //     console.log("error in changing admin :", error)
-  //   }
-  // })
-
-  // it("change admin back to user", async () => {
-  //   console.log("Trying to change admin back to original user")
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-
-  //     const tx = await program.methods.changeAdmin(user.publicKey)
-  //       .accounts({
-  //         admin: user2.publicKey,
-  //         globalState,
-  //         systemProgram: SystemProgram.programId
-  //       })
-  //       .signers([user2])
-  //       .transaction()
-  //     tx.feePayer = user2.publicKey
-  //     tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(tx))
-  //     await sendAndConfirmTransaction(connection, tx, [user2])
-
-  //     const globalStateValue = await program.account.globalState.fetch(globalState)
-  //     console.log("step2: now admin is back to : ", globalStateValue.admin.toBase58())
-  //   } catch (error) {
-  //     console.log("error in changing admin :", error)
-  //   }
-  // })
-
-  // it("change minimum lock period", async () => {
-  //   console.log("Trying to change minimum lock period")
-
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-
-  //     const tx = await program.methods.changeLockPeriod(new BN(900))
-  //       .accounts({
-  //         admin: user.publicKey,
-  //         globalState,
-  //         systemProgram: SystemProgram.programId
-  //       })
-  //       .signers([user])
-  //       .transaction()
-  //     tx.feePayer = user.publicKey
-  //     tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(tx))
-  //     await sendAndConfirmTransaction(connection, tx, [user])
-
-  //     const globalStateValue = await program.account.globalState.fetch(globalState)
-  //     console.log("now minimum lock duration is : ", globalStateValue.minimumLockDuration.toString(), " seconds")
-  //     console.log("which is ", Number(globalStateValue.minimumLockDuration.toString()) / 86400, " day(s)")
-  //   } catch (error) {
-  //     console.log("error in changing minimum lock period :", error)
-  //   }
-  // })
-
-  // it("change minimum lock amount in percent", async () => {
-  //   console.log("Trying to change minimum lock amount in percent")
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-
-  //     const tx = await program.methods.changeLockPercent(new BN(1))
-  //       .accounts({
-  //         admin: user.publicKey,
-  //         globalState,
-  //         systemProgram: SystemProgram.programId
-  //       })
-  //       .signers([user])
-  //       .transaction()
-  //     tx.feePayer = user.publicKey
-  //     tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(tx))
-  //     await sendAndConfirmTransaction(connection, tx, [user])
-
-  //     const globalStateValue = await program.account.globalState.fetch(globalState)
-  //     console.log("now the minimum lock amount is ", globalStateValue.minimumLockPercent)
-
-  //   } catch (error) {
-  //     console.log("error in changing minimum lock percent :", error)
-  //   }
-  // })
-
-  // it("Withdraw finally", async () => {
-  //   const id = new BN(2)
-  //   console.log("Assuming that the we are waiting for a lock time to be expired, for example 2 days,")
-  //   console.log("But in this contract, for a test purpose, it's set to 105 seconds, so plz let us wait for 100 sec")
-  //   console.log("In contract, the minimum lock time is 100 seconds, so it should withdraw well")
-
-  //   // await sleep(55000)
-  //   console.log("50 seconds remained")
-  //   // await sleep(50000)
-  //   console.log("Time's up! \n Trying to withdraw lp token from vault (after lock period)")
-  //   console.log("Here, this transaction suceeds, because lock period ended")
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-
-  //     const [lockState, bump] = PublicKey.findProgramAddressSync(
-  //       [user.publicKey.toBuffer(), mint.toBuffer(), id.toArrayLike(Buffer, "le", 8)],
-  //       program.programId
-  //     )
-
-  //     console.log("lockState:", lockState.toBase58())
-
-  //     const userAta = await getAssociatedTokenAddress(
-  //       mint, user.publicKey
-  //     )
-
-  //     const [vaultAta] = await PublicKey.findProgramAddress(
-  //       [lockState.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()],
-  //       ASSOCIATED_TOKEN_PROGRAM_ID
-  //     );
-
-  //     console.log("VaultAta:", vaultAta.toBase58())
-
-  //     if (await connection.getAccountInfo(vaultAta) == null)
-  //       throw new Error("LP token vault does not exist")
-
-  //     const transaction = await program.methods
-  //       .withdraw(id, bump)
-  //       .accounts({
-  //         vaultAta,
-  //         userAta,
-  //         lpMint: mint,
-  //         owner: user.publicKey,
-  //         pool: poolId,
-  //       })
-  //       .transaction()
-
-  //     transaction.feePayer = user.publicKey
-  //     transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(transaction))
-  //     await sendAndConfirmTransaction(connection, transaction, [user])
-
-  //     setTimeout(async () => {
-  //       console.log("Trying to get the balance of user wallet")
-  //       const balInfo = await connection.getTokenAccountBalance(userAta)
-  //       console.log("user token balance : ", balInfo.value.uiAmount)
-  //       const vaultBalInfo = await connection.getTokenAccountBalance(vaultAta)
-  //       console.log("vault token balance : ", vaultBalInfo.value.uiAmount)
-  //       console.log("\nSuccessfully withdrawn\n")
-  //       const globalStateValue = await program.account.globalState.fetch(globalState)
-  //       console.log("globalStateValue:", globalStateValue)
-  //     }, 1000);
-
-  //   } catch (error) {
-  //     console.log("error in withdraw transaction :", error)
-  //   }
-  // })
 });

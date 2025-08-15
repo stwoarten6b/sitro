@@ -19,52 +19,52 @@ pub mod staking_contract {
     use super::*;
 
     pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
-        initialize::handle(ctx)
+        initialize::initialize(ctx)
     }
 
     pub fn change_admin(ctx: Context<ChangeAdmin>, new_admin: Pubkey) -> Result<()> {
-        change_admin::handle(ctx, new_admin)
+        change_admin::change_admin(ctx, new_admin)
     }
 
     pub fn change_stake_period(ctx: Context<ChangeStakePeriod>, new_period: u32) -> Result<()> {
-        change_stake_period::handle(ctx, new_period)
+        change_stake_period::change_stake_period(ctx, new_period)
     }
 
     pub fn change_min_stake_amount(ctx: Context<ChangeMinStakeAmount>, new_amount: u64) -> Result<()> {
-        change_min_stake_amount::handle(ctx, new_amount)
+        change_min_stake_amount::change_min_stake_amount(ctx, new_amount)
     }
     pub fn change_reward_start_month(ctx: Context<ChangeRewardStartMonth>, new_month: u32) -> Result<()> {
-        change_reward_start_month::handle(ctx, new_month)
+        change_reward_start_month::change_reward_start_month(ctx, new_month)
     }
     pub fn change_reward_start_percent(ctx: Context<ChangeRewardStartPercent>, new_percent: u32) -> Result<()> {
-        change_reward_start_percent::handle(ctx, new_percent)
+        change_reward_start_percent::change_reward_start_percent(ctx, new_percent)
     }
     pub fn change_reward_end_percent(ctx: Context<ChangeRewardEndPercent>, new_percent: u32) -> Result<()> {
-        change_reward_end_percent::handle(ctx, new_percent)
+        change_reward_end_percent::change_reward_end_percent(ctx, new_percent)
     }
 
-    pub fn change_lock_status(ctx: Context<ChangeLockStatus>, status: bool) -> Result<()> {
-        change_lock_status::handle(ctx, status)
+    pub fn change_stake_status(ctx: Context<ChangeStakeStatus>, status: bool) -> Result<()> {
+        change_stake_status::change_stake_status(ctx, status)
     }
     
     pub fn change_withdraw_status(ctx: Context<ChangeWithdrawStatus>, status: bool) -> Result<()> {
-        change_withdraw_status::handle(ctx, status)
+        change_withdraw_status::change_withdraw_status(ctx, status)
     }
 
-    pub fn lock(ctx: Context<Lock>, lock_amount: u64) -> Result<()> {
-        lock::handle(ctx, lock_amount)
+    pub fn stake(ctx: Context<Stake>, stake_amount: u64) -> Result<()> {
+        stake::stake(ctx, stake_amount)
     }
 
     pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result<()> {
-        user_withdraw::handle(ctx, withdraw_amount)
+        user_withdraw::user_withdraw(ctx, withdraw_amount)
     }
 
     pub fn admin_withdraw(ctx: Context<AdminWithdraw>, withdraw_amount: u64) -> Result<()> {
-        admin_withdraw::handle(ctx, withdraw_amount)
+        admin_withdraw::admin_withdraw(ctx, withdraw_amount)
     }
 
     pub fn admin_deposit(ctx: Context<AdminDeposit>, deposit_amount: u64) -> Result<()> {
-        admin_deposit::handle(ctx, deposit_amount)
+        admin_deposit::admin_deposit(ctx, deposit_amount)
     }
 
     

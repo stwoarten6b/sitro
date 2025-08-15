@@ -20,7 +20,7 @@ pub struct ChangeWithdrawStatus<'info> {
   pub system_program: Program<'info, System>,
 }
 
-pub fn handle(ctx: Context<ChangeWithdrawStatus>, status: bool) ->Result<()> {
+pub fn change_withdraw_status(ctx: Context<ChangeWithdrawStatus>, status: bool) ->Result<()> {
   if ctx.accounts.admin.to_account_info().key() != ctx.accounts.global_state.admin {
     return Err(InvalidAdmin.into());
   }
@@ -28,4 +28,3 @@ pub fn handle(ctx: Context<ChangeWithdrawStatus>, status: bool) ->Result<()> {
   ctx.accounts.global_state.withdraw_status = status;
   Ok(())
 }
-

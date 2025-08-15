@@ -1,6 +1,6 @@
 use crate::{constant::*, errors::CustomErrors::*, state::*};
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer as SplTransfer};
+use anchor_spl::token::{self, Token, TokenAccount, Transfer as SplTransfer};
 
 
 #[derive(Accounts)]
@@ -28,7 +28,7 @@ pub struct AdminDeposit<'info> {
     pub system_program: Program<'info, System>,
 }
 
-pub fn handle(ctx: Context<AdminDeposit>, deposit_amount: u64) -> Result<()> {
+pub fn admin_deposit(ctx: Context<AdminDeposit>, deposit_amount: u64) -> Result<()> {
     let global_state = &mut ctx.accounts.global_state;
 
     // Check deposit amount
@@ -52,4 +52,3 @@ pub fn handle(ctx: Context<AdminDeposit>, deposit_amount: u64) -> Result<()> {
 
     Ok(())
 }
-

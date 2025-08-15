@@ -1,7 +1,7 @@
 use crate::{constant::*, errors::CustomErrors::*, state::*};
 use anchor_lang::prelude::*;
 
-pub fn handle(ctx: Context<ChangeAdmin>, new_admin: Pubkey) -> Result<()> {
+pub fn change_admin(ctx: Context<ChangeAdmin>, new_admin: Pubkey) -> Result<()> {
     if ctx.accounts.admin.to_account_info().key() != ctx.accounts.global_state.admin {
         return Err(InvalidAdmin.into());
     }

@@ -1,6 +1,6 @@
-use crate::{constant::*, errors::CustomErrors::*, reward::calculate_reward, state::*};
+use crate::{constant::*, errors::CustomErrors::*, state::*};
 use anchor_lang::prelude::*;
-use anchor_spl::token::{transfer, Mint, Token, TokenAccount, Transfer as SplTransfer};
+use anchor_spl::token::{transfer, Token, TokenAccount, Transfer as SplTransfer};
 
 
 #[derive(Accounts)]
@@ -28,7 +28,7 @@ pub struct AdminWithdraw<'info> {
 }
 
 
-pub fn handle(ctx: Context<AdminWithdraw>, withdraw_amount: u64) -> Result<()> {
+pub fn admin_withdraw(ctx: Context<AdminWithdraw>, withdraw_amount: u64) -> Result<()> {
     let vault_token_balance = ctx.accounts.global_vault.amount;
     let global_state = &mut ctx.accounts.global_state;
 

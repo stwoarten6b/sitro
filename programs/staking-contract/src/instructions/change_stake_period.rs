@@ -19,7 +19,7 @@ pub struct ChangeStakePeriod<'info> {
   pub system_program: Program<'info, System>,
 }
 
-pub fn handle(ctx: Context<ChangeStakePeriod>, new_period: u32) ->Result<()> {
+pub fn change_stake_period(ctx: Context<ChangeStakePeriod>, new_period: u32) ->Result<()> {
   if ctx.accounts.admin.to_account_info().key() != ctx.accounts.global_state.admin {
     return Err(InvalidAdmin.into());
   }
@@ -30,4 +30,3 @@ pub fn handle(ctx: Context<ChangeStakePeriod>, new_period: u32) ->Result<()> {
   ctx.accounts.global_state.minimum_stake_period = new_period as u32;
   Ok(())
 }
-

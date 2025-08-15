@@ -1,6 +1,6 @@
 pub mod initialize;
 
-pub mod lock;
+pub mod stake;
 
 pub mod user_withdraw;
 
@@ -20,7 +20,7 @@ pub mod admin_withdraw;
 
 pub mod admin_deposit;
 
-pub mod change_lock_status;
+pub mod change_stake_status;
 
 pub mod change_withdraw_status;
 
@@ -32,9 +32,9 @@ pub use {
    change_reward_start_month::*, 
    change_reward_start_percent::*, 
    change_reward_end_percent::*, 
-   change_lock_status::*,
+   change_stake_status::*,
    change_withdraw_status::*,
-   lock::*, 
+   stake::*, 
    user_withdraw::*,
    admin_withdraw::*, 
    admin_deposit::*,

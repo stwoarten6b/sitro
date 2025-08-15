@@ -38,7 +38,7 @@ pub struct Initialize<'info> {
 }
 
 
-pub fn handle(ctx: Context<Initialize>) -> Result<()> {
+pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
     let global_state = &mut ctx.accounts.global_state;
     global_state.admin = ctx.accounts.admin.key();
     global_state.mint = ctx.accounts.mint.key();
@@ -51,7 +51,7 @@ pub fn handle(ctx: Context<Initialize>) -> Result<()> {
     global_state.reward_end_percent = 10; // Default to 10% end reward
     global_state.total_withdrawn_amount = 0; // Initialize total withdrawn amount
     global_state.total_deposit_amount = 0; // Initialize total deposited amount
-    global_state.lock_status = true; // Initialize lock status
+    global_state.stake_status = true; // Initialize stake status
     global_state.withdraw_status = true; // Initialize withdraw status
 
     Ok(())
