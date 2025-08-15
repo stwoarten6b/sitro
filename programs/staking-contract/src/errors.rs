@@ -2,6 +2,13 @@ use anchor_lang::prelude::*;
 
 #[error_code]
 pub enum CustomErrors {
+
+    #[msg("NotAdmin")]
+    NotAdmin,
+
+    #[msg("AlreadyInitialized")]
+    AlreadyInitialized,
+    
     #[msg("Math operation overflow")]
     MathOverflow,
 
@@ -75,5 +82,11 @@ pub enum CustomErrors {
     InvalidWithdrawStatus,
 
     #[msg("Stake period exceeded maximum 5 years")]
-    StakePeriodExceeded
+    StakePeriodExceeded,
+
+    #[msg("Referrer account not provided")]
+    MissingReferrer,
+
+    #[msg("Referrer account provided is invalid")]
+    InvalidReferrer
 }

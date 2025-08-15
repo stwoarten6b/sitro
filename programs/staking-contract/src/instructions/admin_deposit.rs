@@ -1,29 +1,38 @@
-use crate::{constant::*, errors::CustomErrors::*, state::*};
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, Token, TokenAccount, Transfer as SplTransfer};
-
+use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer as SplTransfer};
+use crate::{constant::*, errors::CustomErrors::*, state::*};
 
 #[derive(Accounts)]
 pub struct AdminDeposit<'info> {
-
     #[account(
       mut,
       seeds = [GLOBAL_SEED],
-      bump
+      bump,
+      has_one = mint
     )]
     pub global_state: Box<Account<'info, GlobalState>>,
 
      #[account(
         mut,
-        token::authority = global_state,
+        associated_token::mint = mint,  
+        associated_token::authority = global_state,
     )]
     pub global_vault: Box<Account<'info, TokenAccount>>,
-
-    #[account(mut)]
+    
+    #[account(
+        mut,
+        associated_token::mint = mint,  
+        associated_token::authority = admin,
+    )]
     pub admin_ata: Box<Account<'info, TokenAccount>>,
 
-    #[account(mut)]
-    pub owner: Signer<'info>,
+    pub mint: Box<Account<'info, Mint>>,
+
+    #[account(
+        mut,
+        constraint = global_state.admin == admin.key() @NotAdmin
+    )]
+    pub admin: Signer<'info>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
@@ -40,7 +49,7 @@ pub fn admin_deposit(ctx: Context<AdminDeposit>, deposit_amount: u64) -> Result<
     let cpi_accounts = SplTransfer {
         from: ctx.accounts.admin_ata.to_account_info().clone(),
         to: ctx.accounts.global_vault.to_account_info().clone(),
-        authority: ctx.accounts.owner.to_account_info().clone(),
+        authority: ctx.accounts.admin.to_account_info().clone(),
     };
     let cpi_program = ctx.accounts.token_program.to_account_info();
     token::transfer(CpiContext::new(cpi_program, cpi_accounts), deposit_amount)?;

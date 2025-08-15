@@ -14,17 +14,16 @@ pub struct ChangeWithdrawStatus<'info> {
   )]
   pub global_state: Box<Account<'info, GlobalState>>,
 
-  #[account(mut)]
+  #[account(
+    mut,
+    constraint = admin.key() == global_state.admin @InvalidAdmin
+  )]
   pub admin: Signer<'info>,
 
   pub system_program: Program<'info, System>,
 }
 
 pub fn change_withdraw_status(ctx: Context<ChangeWithdrawStatus>, status: bool) ->Result<()> {
-  if ctx.accounts.admin.to_account_info().key() != ctx.accounts.global_state.admin {
-    return Err(InvalidAdmin.into());
-  }
-
   ctx.accounts.global_state.withdraw_status = status;
   Ok(())
 }
