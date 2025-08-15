@@ -2,6 +2,7 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { StakingContract } from "../target/types/staking_contract";
 import keys from '../keys/admin.json'
+import new_key from '../keys/new_admin.json'
 import key2 from '../keys/user.json'
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, createAssociatedTokenAccountInstruction, createMint, getAssociatedTokenAddress, getOrCreateAssociatedTokenAccount, mintTo, NATIVE_MINT } from "@solana/spl-token";
@@ -26,6 +27,7 @@ describe("staking-contract", () => {
 
   // custom setting 
   const user = Keypair.fromSecretKey(bs58.decode(keys.key))   // admin
+  const new_admin = Keypair.fromSecretKey(bs58.decode(new_key.key))   // new admin
   // const user = Keypair.fromSecretKey(new Uint8Array(keys))
   const user2 = Keypair.fromSecretKey(new Uint8Array(key2))   // user
   let mint: PublicKey
@@ -56,6 +58,29 @@ describe("staking-contract", () => {
     console.log("admin wallet balance : ", (await connection.getBalance(user.publicKey)) / 10 ** 9, "SOL")
   })
 
+  it("Mint token to admin wallet", async () => {
+    console.log("Trying to create and mint token to admin's wallet")
+    console.log("Here, contract uses this token as G-Bonk")
+    console.log(await connection.getBalance(user.publicKey) / LAMPORTS_PER_SOL)
+    //create mint
+    try {
+      mint = await createMint(connection, user, user.publicKey, user.publicKey, tokenDecimal)
+      console.log('mint address: ' + mint.toBase58());
+
+      tokenAta = (await getOrCreateAssociatedTokenAccount(connection, user, mint, user.publicKey)).address
+      console.log('token account address: ' + tokenAta.toBase58());
+
+      //minting 100 new tokens to the token address we just created
+      await mintTo(connection, user, mint, tokenAta, user.publicKey, BigInt(amount.toString()))
+      const tokenBalance = await connection.getTokenAccountBalance(tokenAta)
+      tokenBalance.value.uiAmount
+      console.log("tokenBalance in user:", tokenBalance.value.uiAmount)
+      console.log('token successfully minted in main wallet');
+    } catch (error) {
+      console.log("Token creation error \n", error)
+    }
+  })
+
   it("Airdrop to user wallet", async () => {
     console.log("Created a user, address is ", user2.publicKey.toBase58())
     console.log(`Requesting airdrop for another user ${user.publicKey.toBase58()}`)
@@ -78,22 +103,21 @@ describe("staking-contract", () => {
   it("Mint token to user wallet", async () => {
     console.log("Trying to reate and mint token to user's wallet")
     console.log("Here, contract uses this token as LP token")
-    console.log(await connection.getBalance(user.publicKey) / LAMPORTS_PER_SOL)
     console.log(await connection.getBalance(user2.publicKey) / LAMPORTS_PER_SOL)
     //create mint
     try {
-      mint = await createMint(connection, user, user.publicKey, user.publicKey, tokenDecimal)
+      mint = await createMint(connection, user2, user2.publicKey, user2.publicKey, tokenDecimal)
       console.log('mint address: ' + mint.toBase58());
 
-      tokenAta = (await getOrCreateAssociatedTokenAccount(connection, user, mint, user.publicKey)).address
+      tokenAta = (await getOrCreateAssociatedTokenAccount(connection, user2, mint, user2.publicKey)).address
       console.log('token account address: ' + tokenAta.toBase58());
 
       //minting 100 new tokens to the token address we just created
-      await mintTo(connection, user, mint, tokenAta, user.publicKey, BigInt(amount.toString()))
+      await mintTo(connection, user2, mint, tokenAta, user2.publicKey, BigInt(amount.toString()))
       const tokenBalance = await connection.getTokenAccountBalance(tokenAta)
       tokenBalance.value.uiAmount
       console.log("tokenBalance in user:", tokenBalance.value.uiAmount)
-      console.log('token successfully minted');
+      console.log('token successfully minted in user wallet');
     } catch (error) {
       console.log("Token creation error \n", error)
     }
@@ -110,7 +134,8 @@ describe("staking-contract", () => {
 
       const tx = await program.methods.initialize()
         .accounts({
-          admin: user.publicKey
+          admin: user.publicKey,
+          mint
         })
         .signers([user])
         .transaction()
@@ -126,17 +151,46 @@ describe("staking-contract", () => {
     }
   })
 
-  it("Lock lp token 1", async () => {
+  // it("Is change admin!", async () => {
+  //   console.log("Admin initializes the smart contract")
+  //   try {
+  //     const [globalState] = PublicKey.findProgramAddressSync(
+  //       [Buffer.from(GLOBAL_SEED)],
+  //       program.programId
+  //     )
+  //     const tx = await program.methods.changeAdmin(new_admin.publicKey)
+  //       .accounts({
+  //         admin: user.publicKey
+  //       })
+  //       .signers([user])
+  //       .transaction()
+  //     tx.feePayer = user.publicKey
+  //     tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
+  //     console.log(await connection.simulateTransaction(tx))
+  //     await sendAndConfirmTransaction(connection, tx, [user])
+  //     console.log("Below is global state value")
+  //     const globalStateValue = await program.account.globalState.fetch(globalState)
+  //     console.log("globalStateValue: \n", globalStateValue)
+  //   } catch (error) {
+  //     console.log("error in initialization :", error)
+  //   }
+  // })
+
+  
+
+
+  it("Is Lock token!", async () => {
     console.log("Trying to lock 50% of all lp token")
     try {
       const [globalState] = PublicKey.findProgramAddressSync(
         [Buffer.from(GLOBAL_SEED)],
         program.programId
       )
+      console.log("🚀 ~ globalState:", globalState)
       const lockStates = await program.account.lockState.all()
       console.log("🚀 ~ lockStates:", lockStates)
       const [lockState] = PublicKey.findProgramAddressSync(
-        [user.publicKey.toBuffer(), mint.toBuffer(), id.toArrayLike(Buffer, "le", 8),],
+        [Buffer.from(LOCK_SEED), user2.publicKey.toBuffer()],
         program.programId
       )
       console.log("🚀 ~ it ~ lockState:", lockState.toBase58())
@@ -151,9 +205,8 @@ describe("staking-contract", () => {
       // }
       // console.log(locks)
 
-      const baseMint = NATIVE_MINT
       const userAta = await getAssociatedTokenAddress(
-        mint, user.publicKey
+        mint, user2.publicKey
       )
 
       const transaction = new Transaction()
@@ -164,7 +217,7 @@ describe("staking-contract", () => {
       if (await connection.getAccountInfo(vaultAta) == null) {
         console.log("User lock lp token for a first time")
         transaction.add(createAssociatedTokenAccountInstruction(
-          user.publicKey,
+          user2.publicKey,
           vaultAta,
           lockState,
           mint
@@ -172,22 +225,20 @@ describe("staking-contract", () => {
       }
 
       const instruction = await program.methods
-        .lock(id, amount.div(new BN(2)), new BN(11))
+        .lock(new BN(10000))
         .accounts({
-          vaultAta,
-          baseMint,
+          owner: user2.publicKey,
           userAta,
-          lpMint: mint,
-          owner: user.publicKey,
-          pool: poolId,
+          mint
         })
+        .signers([user2])
         .instruction()
 
       transaction.add(instruction)
-      transaction.feePayer = user.publicKey
+      transaction.feePayer = user2.publicKey
       transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
       console.log(await connection.simulateTransaction(transaction))
-      const sig = await sendAndConfirmTransaction(connection, transaction, [user])
+      const sig = await sendAndConfirmTransaction(connection, transaction, [user2])
       console.log({ sig })
       setTimeout(async () => {
         console.log("trying to get the token balance of user wallet")
@@ -209,149 +260,54 @@ describe("staking-contract", () => {
     }
   })
 
-  // it("Lock lp token 2", async () => {
-  //   const id = new BN(2)
-  //   console.log("Trying to lock 30% of all lp token to 2")
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
+  
 
-  //     const lockStates = await program.account.lockState.all()
-  //     // const lockSeed = lockSeeds[lockStates.length]
-  //     const [lockState] = PublicKey.findProgramAddressSync(
-  //       [user.publicKey.toBuffer(), mint.toBuffer(), id.toArrayLike(Buffer, "le", 8)],
-  //       program.programId
-  //     )
+  it("Is Withdraw token from vault by user!", async () => {
+    await sleep(10000)
+    console.log("Trying to withdraw lp token from vault (after lock period)")
+    console.log("Here, this transaction fails, because lock period set to 2 days, but it is not expired")
+    try {
+      const [globalState] = PublicKey.findProgramAddressSync(
+        [Buffer.from(GLOBAL_SEED)],
+        program.programId
+      )
 
-  //     // const locks = await program.account.lockState.all()
-  //     // const lockStates = []
-  //     // for(let i = 0; i < locks.length; i++){
-  //     //   let lock = await program.account.lockState.fetch(locks[i])
-  //     //   lockStates.push(lock)
-  //     //   console.log(lock)
-  //     // }
-  //     // console.log(locks)
+      const [lockState] = PublicKey.findProgramAddressSync(
+        [Buffer.from(LOCK_SEED), user2.publicKey.toBuffer()],
+        program.programId
+      )
 
-  //     const baseMint = NATIVE_MINT
-  //     const userAta = await getAssociatedTokenAddress(
-  //       mint, user.publicKey
-  //     )
+      console.log("lockState:", lockState.toBase58())
 
-  //     const transaction = new Transaction()
+      const userAta = await getAssociatedTokenAddress(
+        mint, user2.publicKey
+      )
 
-  //     const vaultAta = await getAssociatedTokenAddress(mint, lockState, true)
+      const transaction = await program.methods
+        .userWithdraw(new BN(100))
+        .accounts({
+          owner: user2.publicKey,
+        })
+        .signers([user2])
+        .transaction()
 
-  //     console.log("VaultAta:", vaultAta.toBase58())
-  //     if (await connection.getAccountInfo(vaultAta) == null) {
-  //       console.log("User lock lp token for a first time")
-  //       transaction.add(createAssociatedTokenAccountInstruction(
-  //         user.publicKey,
-  //         vaultAta,
-  //         lockState,
-  //         mint
-  //       ))
-  //     }
+      transaction.feePayer = user2.publicKey
+      transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
+      console.log(await connection.simulateTransaction(transaction))
+      const sig = await sendAndConfirmTransaction(connection, transaction, [user2])
+      console.log({ sig })
+      setTimeout(async () => {
+        console.log("trying to get the balance of user wallet")
+        const balInfo = await connection.getTokenAccountBalance(userAta)
+        console.log("user token balance : ", balInfo.value.uiAmount)
+        const globalStateValue = await program.account.globalState.fetch(globalState)
+        console.log("globalStateValue:", globalStateValue)
+      }, 1000);
 
-  //     const instruction = await program.methods
-  //       .lock(id, amount.div(new BN(4)), new BN(11))
-  //       .accounts({
-  //         vaultAta,
-  //         baseMint,
-  //         userAta,
-  //         lpMint: mint,
-  //         owner: user.publicKey,
-  //         pool: poolId
-  //       })
-  //       .instruction()
-
-  //     transaction.add(instruction)
-  //     transaction.feePayer = user.publicKey
-  //     transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(transaction))
-  //     await sendAndConfirmTransaction(connection, transaction, [user])
-  //     setTimeout(async () => {
-  //       console.log("trying to get the token balance of user wallet")
-  //       const balInfo = await connection.getTokenAccountBalance(userAta)
-  //       console.log("user wallet token balance is : ", balInfo.value.uiAmount)
-
-  //       const vaultBalInfo = await connection.getTokenAccountBalance(vaultAta)
-  //       console.log("locked vault token balance is : ", vaultBalInfo.value.uiAmount)
-
-  //       const globalStateValue = await program.account.globalState.fetch(globalState)
-  //       console.log("Now globalStateValue :\n", globalStateValue)
-
-  //       const lockStateValue = await program.account.lockState.fetch(lockState)
-  //       console.log("Newly create lock state value of user is :\n", lockState)
-  //     }, 1000);
-
-  //   } catch (error) {
-  //     console.log("error in lock transaction :", error)
-  //   }
-  // })
-
-  // it("Withdraw locked LP token from vault", async () => {
-  //   await sleep(10000)
-  //   console.log("Trying to withdraw lp token from vault (after lock period)")
-  //   console.log("Here, this transaction fails, because lock period set to 2 days, but it is not expired")
-  //   try {
-  //     const [globalState] = PublicKey.findProgramAddressSync(
-  //       [Buffer.from(GLOBAL_SEED)],
-  //       program.programId
-  //     )
-
-  //     const [lockState, bump] = PublicKey.findProgramAddressSync(
-  //       [user.publicKey.toBuffer(), mint.toBuffer(), id.toArrayLike(Buffer, "le", 8)],
-  //       program.programId
-  //     )
-
-  //     console.log("lockState:", lockState.toBase58())
-
-  //     const userAta = await getAssociatedTokenAddress(
-  //       mint, user.publicKey
-  //     )
-
-  //     const [vaultAta] = await PublicKey.findProgramAddress(
-  //       [lockState.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()],
-  //       ASSOCIATED_TOKEN_PROGRAM_ID
-  //     );
-
-  //     console.log("VaultAta:", vaultAta.toBase58())
-
-  //     if (await connection.getAccountInfo(vaultAta) == null)
-  //       throw new Error("LP token vault does not exist")
-
-  //     const transaction = await program.methods
-  //       .withdraw(id, bump)
-  //       .accounts({
-  //         vaultAta,
-  //         userAta,
-  //         lpMint: mint,
-  //         owner: user.publicKey,
-  //         pool: poolId,
-  //       })
-  //       .transaction()
-
-  //     transaction.feePayer = user.publicKey
-  //     transaction.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
-  //     console.log(await connection.simulateTransaction(transaction))
-  //     const sig = await sendAndConfirmTransaction(connection, transaction, [user])
-  //     console.log({ sig })
-  //     setTimeout(async () => {
-  //       console.log("trying to get the balance of user wallet")
-  //       const balInfo = await connection.getTokenAccountBalance(userAta)
-  //       console.log("user token balance : ", balInfo.value.uiAmount)
-  //       const vaultBalInfo = await connection.getTokenAccountBalance(vaultAta)
-  //       console.log("vault token balance : ", vaultBalInfo.value.uiAmount)
-  //       const globalStateValue = await program.account.globalState.fetch(globalState)
-  //       console.log("globalStateValue:", globalStateValue)
-  //     }, 1000);
-
-  //   } catch (error) {
-  //     console.log("error in withdraw transaction :", error)
-  //   }
-  // })
+    } catch (error) {
+      console.log("error in withdraw transaction :", error)
+    }
+  })
 
   // it("increase lock amount ( admin function )", async () => {
   //   console.log("Trying to increase lock amount, lock 25% more of his token")

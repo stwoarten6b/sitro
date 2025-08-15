@@ -17,7 +17,7 @@ pub enum CustomErrors {
     #[msg("Insufficient token balance in vault")]
     InsufficientToken,
 
-    #[msg("Token vault has no token")]
+    #[msg("Global Vault has no token")]
     NoTokenInVault,
 
     #[msg("LP token already withdrawn")]
@@ -41,11 +41,38 @@ pub enum CustomErrors {
     #[msg("Incorrect Admin")]
     InvalidAdmin,
 
-    #[msg("Change lock period too short")]
+    #[msg("Change minimum stake period invalid")]
     InvalidPeriod,
 
-    #[msg("Change lock amount in percent invalid")]
+    #[msg("Change minimum stake amount invalid")]
     InvalidAmount,
+
+    #[msg("Change reward start month invalid")]
+    InvalidStartMonth,
+
+    #[msg("Change reward start percent invalid")]
+    InvalidStartPercent,
+    
+    #[msg("Change reward end percent invalid")]
+    InvalidEndPercent,
+
+    #[msg("stake amount is smaller than minimum")]
+    SmallStakeAmount,
+
+    #[msg("stake period is smaller than minimum when user withdraw")]
+    InsufficientStakePeriod,
+
+    #[msg("stake amount is smaller than withdraw amount when user withdraw")]
+    InsufficientStakeAmount,
+    
+    #[msg("deposit amount is invalid, it must be greater than zero")]
+    ZeroDepositAmount,
+    
+    #[msg("Lock status is invalid, it must be true to allow staking")]
+    InvalidLockStatus,
+    
+    #[msg("Withdraw status is invalid, it must be true to allow withdrawal")]
+    InvalidWithdrawStatus,
 
     #[msg("Stake period exceeded maximum 5 years")]
     StakePeriodExceeded
