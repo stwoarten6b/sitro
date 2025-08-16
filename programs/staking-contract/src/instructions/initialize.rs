@@ -43,7 +43,7 @@ pub fn initialize(
     minimum_stake_period: u32,
     reward_start_month: u32,
     reward_start_percent: u32,
-    reward_end_percent: u32,
+    reward_increase_percent_per_month: u32,
 ) -> Result<()> {
     let global_state = &mut ctx.accounts.global_state;
 
@@ -59,7 +59,7 @@ pub fn initialize(
     global_state.total_staked_num = 0; // Initialize total staked positions
     global_state.reward_start_month = reward_start_month; // Default to 6 months
     global_state.reward_start_percent = reward_start_percent; // Default to 4% start reward
-    global_state.reward_end_percent = reward_end_percent; // Default to 10% end reward
+    global_state.reward_increase_percent_per_month = reward_increase_percent_per_month; // Default to 10% end reward
     global_state.total_withdrawn_amount = 0; // Initialize total withdrawn amount
     global_state.total_deposit_amount = 0; // Initialize total deposited amount
     global_state.stake_enabled = true; // Initialize stake status

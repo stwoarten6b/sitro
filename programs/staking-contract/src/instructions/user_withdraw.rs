@@ -48,11 +48,9 @@ pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result
     let vault_token_balance = ctx.accounts.global_vault.amount;
     let global_state = &mut ctx.accounts.global_state;
     let staking_state = &mut ctx.accounts.staking_state;
+    
     let current_month = get_current_month()?;
-    let stake_period = staking_state.start_month - current_month; //difference in months
-    let minimum_stake_period = global_state.minimum_stake_period;
-
-    let user_stake_amount_result = calculate_reward(staking_state, global_state, current_month as u64);
+    msg!("current month {}", current_month);
 
     // Check withdraw status
     if !global_state.withdraw_status {
@@ -60,32 +58,98 @@ pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result
     }
 
     // Check if the user has any stakes
-    if vault_token_balance == 0 {
-        return Err(NoTokenInVault.into());
+    if ctx.accounts.global_vault.amount < withdraw_amount {
+        return Err(NotEnoughTokenInVault.into());
     }
 
-    // Check if the user has enough stake amount
-    let user_stake_amount = match user_stake_amount_result {
-        Ok(amount) => amount,
-        Err(e) => return Err(e),
-    };
 
-    let rest_stake_amount = user_stake_amount - withdraw_amount;
+    let start_index = staking_state.start_month as usize;
 
-    // Check if the user has enough stake amount to withdraw
-    if user_stake_amount < withdraw_amount {
-        return Err(InsufficientStakeAmount.into());
+    let mut total_available: u64 = 0;
+
+    // accumulate from start_index to current_month
+    for i in start_index..=current_month as usize {
+        let entry = staking_state.stakes[i];
+
+        if entry.amount == 0 {
+            continue;
+        }
+
+        // months elapsed since this entry
+        let elapsed = (current_month as i64 - i as i64).max(0) as u32;
+
+        // base staked
+        let mut reward = 0u64;
+
+        // only start rewarding after global_state.reward_start_month
+        if elapsed >= global_state.reward_start_month {
+            let mut reward_percent = global_state.reward_start_percent as u64;
+
+            // linear growth by month
+            let extra = (elapsed - global_state.reward_start_month)
+                .checked_mul(global_state.reward_increase_percent_per_month)
+                .unwrap_or(0);
+
+            reward_percent = reward_percent.saturating_add(extra as u64);
+
+            // calculate reward = amount * reward_percent / 100
+            reward = entry.amount
+                .checked_mul(reward_percent)
+                .ok_or(MathOverflow)?
+                .checked_div(100)
+                .ok_or(MathOverflow)?;
+        }
+
+        total_available = total_available
+            .checked_add(entry.amount)
+            .ok_or(MathOverflow)?
+            .checked_add(reward)
+            .ok_or(MathOverflow)?;
     }
 
-    // Check if the withdraw amount is greater than the vault balance
-    if withdraw_amount > vault_token_balance {
-        return Err(InsufficientToken.into());
+    if withdraw_amount > total_available {
+        return Err(WithdrawAmountTooLarge.into());
     }
 
-    // // Check if the stake period is less than the minimum required
-    // if stake_period < minimum_stake_period {
-    //     return Err(InsufficientStakePeriod.into());
-    // }
+    // roll forward remaining balance into next stake entry
+    let remaining = total_available
+        .checked_sub(withdraw_amount)
+        .ok_or(MathOverflow)?;
+
+    let next_index = (current_month + 1) as usize;
+    staking_state.stakes[next_index].amount =
+        staking_state.stakes[next_index].amount.checked_add(remaining).ok_or(MathOverflow)?;
+    staking_state.stakes[next_index].stake_num =
+        staking_state.stakes[next_index].stake_num.checked_add(1).ok_or(MathOverflow)?;
+
+    staking_state.start_month = next_index as u32;
+
+    staking_state.withdrawn_amount = staking_state
+        .withdrawn_amount
+        .checked_add(withdraw_amount)
+        .ok_or(MathOverflow)?;
+    staking_state.total_staked_amount = staking_state
+        .total_staked_amount
+        .checked_sub(withdraw_amount)
+        .ok_or(MathOverflow)?;
+    staking_state.withdrawn_amount = staking_state
+        .withdrawn_amount
+        .checked_add(withdraw_amount)
+        .ok_or(MathOverflow)?;
+
+    global_state.total_withdrawn_amount = global_state
+        .total_withdrawn_amount
+        .checked_add(withdraw_amount)
+        .ok_or(MathOverflow)?;
+    global_state.total_staked_amount = global_state
+        .total_staked_amount
+        .checked_add(withdraw_amount)
+        .ok_or(MathOverflow)?;
+    global_state.total_staked_num = global_state
+        .total_staked_num
+        .checked_add(1)
+        .ok_or(MathOverflow)?;
+
 
     let destination = &ctx.accounts.user_ata;
     let source = &ctx.accounts.global_vault;
@@ -104,36 +168,5 @@ pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result
         seeds,
     );
     transfer(cpi_context, withdraw_amount).ok();
-
-    // Update global state
-    global_state.total_withdrawn_amount = global_state
-        .total_withdrawn_amount
-        .checked_add(withdraw_amount)
-        .ok_or(MathOverflow)?;
-    global_state.total_staked_amount = global_state
-        .total_staked_amount
-        .checked_sub(withdraw_amount)
-        .ok_or(MathOverflow)?;
-    global_state.total_staked_num = global_state
-        .total_staked_num
-        .checked_sub(1)
-        .ok_or(MathOverflow)?;
-
-    // Update stake state
-     if let Some(last_stake) = staking_state.stakes.last_mut() {
-        last_stake.amount = rest_stake_amount;
-        last_stake.stake_num = 0;
-    }
-
-    staking_state.total_staked_amount = staking_state
-        .total_staked_amount
-        .checked_sub(withdraw_amount)
-        .ok_or(MathOverflow)?;
-    staking_state.start_month = current_month; // Reset start date to current month
-    staking_state.withdrawn_amount = staking_state
-        .withdrawn_amount
-        .checked_add(withdraw_amount)
-        .ok_or(MathOverflow)?;
-    staking_state.owner = ctx.accounts.owner.key();
     Ok(())
 }

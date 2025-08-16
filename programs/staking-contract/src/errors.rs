@@ -27,14 +27,11 @@ pub enum CustomErrors {
     #[msg("Global Vault has no token")]
     NoTokenInVault,
 
-    #[msg("LP token already withdrawn")]
-    AlreadyWithdrawn,
+    #[msg("Global Vault does not have enough token")]
+    NotEnoughTokenInVault,
 
-    #[msg("Pool ID doesn't match with stored user pool ID")]
-    InvalidPool,
-
-    #[msg("Liquidity token is already withdrawn")]
-    LpAlreadyWithdrawn,
+    #[msg("Global Vault does not have enough token")]
+    WithdrawAmountTooLarge,
 
     #[msg("Stake amount is more than")]
     StakeMoreThanSupply,

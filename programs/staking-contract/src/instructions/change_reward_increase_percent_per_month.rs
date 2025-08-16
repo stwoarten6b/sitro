@@ -19,7 +19,7 @@ pub struct ChangeRewardEndPercent<'info> {
 }
 
 
-pub fn change_reward_end_percent(ctx: Context<ChangeRewardEndPercent>, new_percent: u32) ->Result<()> {
+pub fn change_reward_increase_percent_per_month(ctx: Context<ChangeRewardEndPercent>, new_percent: u32) ->Result<()> {
   if ctx.accounts.admin.to_account_info().key() != ctx.accounts.global_state.admin {
     return Err(InvalidAdmin.into());
   }
@@ -27,7 +27,7 @@ pub fn change_reward_end_percent(ctx: Context<ChangeRewardEndPercent>, new_perce
     return Err(InvalidEndPercent.into());
   }
 
-  ctx.accounts.global_state.reward_end_percent = new_percent;
+  ctx.accounts.global_state.reward_increase_percent_per_month = new_percent;
 
   Ok(())
 }

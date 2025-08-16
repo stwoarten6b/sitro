@@ -10,7 +10,7 @@ pub struct GlobalState {
     pub total_staked_num: u32, // total number of staked positions
     pub reward_start_month: u32, // start month for rewards
     pub reward_start_percent: u32, // start percentage for rewards
-    pub reward_end_percent: u32, // end percentage for rewards
+    pub reward_increase_percent_per_month: u32, // end percentage for rewards
     pub total_withdrawn_amount: u64, // total amount of withdrawn tokens
     pub minimum_stake_amount: u64, // minimum amount to stake
     pub minimum_stake_period: u32, // minimum period for staking in days

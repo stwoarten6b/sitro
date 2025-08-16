@@ -61,11 +61,11 @@ pub mod staking_contract {
     ) -> Result<()> {
         change_reward_start_percent::change_reward_start_percent(ctx, new_percent)
     }
-    pub fn change_reward_end_percent(
+    pub fn change_reward_increase_percent_per_month(
         ctx: Context<ChangeRewardEndPercent>,
         new_percent: u32,
     ) -> Result<()> {
-        change_reward_end_percent::change_reward_end_percent(ctx, new_percent)
+        change_reward_increase_percent_per_month::change_reward_increase_percent_per_month(ctx, new_percent)
     }
 
     pub fn change_stake_status(ctx: Context<ChangeStakeStatus>, status: bool) -> Result<()> {

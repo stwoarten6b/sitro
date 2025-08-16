@@ -6,7 +6,7 @@ pub mod change_stake_period;
 pub mod change_min_stake_amount;
 pub mod change_reward_start_month;
 pub mod change_reward_start_percent;
-pub mod change_reward_end_percent;
+pub mod change_reward_increase_percent_per_month;
 pub mod admin_withdraw;
 pub mod admin_deposit;
 pub mod change_stake_status;
@@ -20,7 +20,7 @@ pub use {
    change_min_stake_amount::*, 
    change_reward_start_month::*, 
    change_reward_start_percent::*, 
-   change_reward_end_percent::*, 
+   change_reward_increase_percent_per_month::*, 
    change_stake_status::*,
    change_withdraw_status::*,
    stake::*, 

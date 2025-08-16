@@ -17,7 +17,7 @@ pub fn calculate_reward(
 
     let reward_start_month = global_state.reward_start_month;
     let reward_start_percent = global_state.reward_start_percent;
-    let reward_end_percent = global_state.reward_end_percent;
+    let reward_increase_percent_per_month = global_state.reward_increase_percent_per_month;
 
     // for stake in staking_state.stakes.iter() {
     //     total_amount = total_amount.checked_add(stake.amount).ok_or(MathOverflow)?;
