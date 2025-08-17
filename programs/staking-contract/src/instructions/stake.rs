@@ -134,6 +134,7 @@ pub fn stake(ctx: Context<Stake>, stake_amount: u64) -> Result<()> {
         .amount
         .checked_add(stake_amount)
         .ok_or(MathOverflow)?;
+    
     staking_state.stakes[current_month as usize].stake_num = staking_state.stakes
         [current_month as usize]
         .stake_num

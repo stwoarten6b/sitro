@@ -85,5 +85,11 @@ pub enum CustomErrors {
     MissingReferrer,
 
     #[msg("Referrer account provided is invalid")]
-    InvalidReferrer
+    InvalidReferrer,
+
+    #[msg("Can't withdraw now, you are in cliff period")]
+    TooEarlyToWithdraw,
+
+    #[msg("No stake for you yet")]
+    NoStakeFound
 }

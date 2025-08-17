@@ -12,7 +12,7 @@ mod utils;
 
 use crate::instructions::*;
 
-declare_id!("62Lh3WLcNLhDo1AjQJCeqMF51pWKu7RuBmss22pENwgK");
+declare_id!("6Fnm4akDZWkhN5gkbYWVghK8VNHBQ1y8c7ysykriFkxV");
 
 #[program]
 pub mod staking_contract {

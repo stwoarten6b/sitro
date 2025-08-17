@@ -1,7 +1,6 @@
-use crate::{constant::*, errors::CustomErrors::*, state::*, utils::{calculate_reward, get_current_month}};
 use anchor_lang::prelude::*;
 use anchor_spl::token::{transfer, Mint, Token, TokenAccount, Transfer as SplTransfer};
-
+use crate::{constant::*, errors::CustomErrors::*, state::*, utils::get_current_month};
 
 #[derive(Accounts)]
 pub struct UserWithdraw<'info> {
@@ -43,9 +42,7 @@ pub struct UserWithdraw<'info> {
     pub system_program: Program<'info, System>,
 }
 
-
 pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result<()> {
-    let vault_token_balance = ctx.accounts.global_vault.amount;
     let global_state = &mut ctx.accounts.global_state;
     let staking_state = &mut ctx.accounts.staking_state;
     
@@ -62,9 +59,32 @@ pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result
         return Err(NotEnoughTokenInVault.into());
     }
 
+    // --- NEW LOGIC: enforce minimum staking period (4 months) ---
+    let mut first_stake_month: Option<u32> = None;
+    for (i, entry) in staking_state.stakes.iter().enumerate() {
+        if entry.amount > 0 {
+            first_stake_month = Some(i as u32);
+            break;
+        }
+    }
+    msg!("first stake month {}", first_stake_month.unwrap());
+
+    if let Some(first_month) = first_stake_month {
+        let months_elapsed = current_month.saturating_sub(first_month);
+        msg!("months elapsed {}", months_elapsed);
+        if months_elapsed < global_state.reward_start_month {
+            msg!(
+                "Withdrawal too early. First stake at month {}, only {} months elapsed",
+                first_month,
+                months_elapsed
+            );
+            return Err(TooEarlyToWithdraw.into());
+        }
+    } else {
+        return Err(NoStakeFound.into()); // safety: no stakes found at all
+    }
 
     let start_index = staking_state.start_month as usize;
-
     let mut total_available: u64 = 0;
 
     // accumulate from start_index to current_month
@@ -128,31 +148,19 @@ pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result
         .withdrawn_amount
         .checked_add(withdraw_amount)
         .ok_or(MathOverflow)?;
-    staking_state.total_staked_amount = staking_state
-        .total_staked_amount
-        .checked_sub(withdraw_amount)
-        .ok_or(MathOverflow)?;
-    staking_state.withdrawn_amount = staking_state
-        .withdrawn_amount
-        .checked_add(withdraw_amount)
-        .ok_or(MathOverflow)?;
 
     global_state.total_withdrawn_amount = global_state
         .total_withdrawn_amount
         .checked_add(withdraw_amount)
         .ok_or(MathOverflow)?;
-    global_state.total_staked_amount = global_state
-        .total_staked_amount
-        .checked_add(withdraw_amount)
-        .ok_or(MathOverflow)?;
+    
     global_state.total_staked_num = global_state
-        .total_staked_num
+        .total_withdraw_number
         .checked_add(1)
         .ok_or(MathOverflow)?;
 
-
-    let destination = &ctx.accounts.user_ata;
     let source = &ctx.accounts.global_vault;
+    let destination = &ctx.accounts.user_ata;
 
     let seeds: &[&[&[u8]]] = &[&[
         GLOBAL_SEED,
@@ -168,5 +176,6 @@ pub fn user_withdraw(ctx: Context<UserWithdraw>, withdraw_amount: u64) -> Result
         seeds,
     );
     transfer(cpi_context, withdraw_amount).ok();
+
     Ok(())
 }

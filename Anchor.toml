@@ -6,13 +6,13 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-staking_contract = "62Lh3WLcNLhDo1AjQJCeqMF51pWKu7RuBmss22pENwgK"
+staking_contract = "6Fnm4akDZWkhN5gkbYWVghK8VNHBQ1y8c7ysykriFkxV"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "https://devnet.helius-rpc.com/?api-key="
+cluster = "https://devnet.helius-rpc.com/?api-key=3b970149-3a5e-4ddf-a186-83f6ffe0279b"
 wallet = "./id.json"
 
 [scripts]

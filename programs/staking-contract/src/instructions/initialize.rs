@@ -50,7 +50,7 @@ pub fn initialize(
     if global_state.is_initialized {
         return Err(AlreadyInitialized.into());
     }
-
+    global_state.is_initialized = true;
     global_state.admin = ctx.accounts.admin.key();
     global_state.mint = ctx.accounts.mint.key();
     global_state.minimum_stake_amount = minimum_stake_amount; // Set a sensible default minimum stake amount
@@ -61,6 +61,7 @@ pub fn initialize(
     global_state.reward_start_percent = reward_start_percent; // Default to 4% start reward
     global_state.reward_increase_percent_per_month = reward_increase_percent_per_month; // Default to 10% end reward
     global_state.total_withdrawn_amount = 0; // Initialize total withdrawn amount
+    global_state.total_withdraw_number = 0; // Initialize total withdrawn amount
     global_state.total_deposit_amount = 0; // Initialize total deposited amount
     global_state.stake_enabled = true; // Initialize stake status
     global_state.withdraw_status = true; // Initialize withdraw status
